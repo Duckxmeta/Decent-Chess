@@ -1,1 +1,1 @@
-2D version with gameplay & UX improvements (captured pieces, clocks, move history, PGN, highlights)
+2D version with sanctuary backgrounds, elevated sage board, turn pill, player cards + move history panel
