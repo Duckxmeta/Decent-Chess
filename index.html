@@ -51,6 +51,8 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 .menu-btn:hover { background: #4a6a4a; }
 .menu-btn.primary { background: var(--accent); color: #1a2e1a; font-weight: bold; }
 .menu-btn.primary:hover { background: #e89b5a; }
+.time-select { margin: 12px 0; }
+.time-select select { padding: 8px 12px; border-radius: 8px; background: #2a3a2a; color: white; border: none; }
 #online-box {
   margin-top: 20px;
   padding: 16px;
@@ -59,7 +61,14 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   display: none;
 }
 #online-box input { width: 100%; margin: 8px 0; padding: 10px; border-radius: 8px; border: none; background: #2a3a2a; color: white; }
-#game-screen { display: none; width: 100%; max-width: 640px; }
+#game-screen { display: none; width: 100%; max-width: 900px; }
+.game-layout {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
 #board-wrap {
   background: var(--wood-border);
   padding: 16px;
@@ -68,8 +77,8 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   margin: 12px auto;
 }
 #board {
-  width: min(90vw, 520px);
-  height: min(90vw, 520px);
+  width: min(90vw, 480px);
+  height: min(90vw, 480px);
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   border-radius: 4px;
@@ -94,6 +103,8 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   image-rendering: pixelated;
 }
 .selected { box-shadow: inset 0 0 0 4px #ffd700; }
+.last-move { background: rgba(255, 220, 80, 0.35) !important; }
+.in-check { box-shadow: inset 0 0 0 4px #e74c3c; }
 .legal::after {
   content: '';
   position: absolute;
@@ -101,6 +112,41 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   height: 30%;
   background: rgba(255, 220, 80, 0.7);
   border-radius: 50%;
+}
+.side-panel {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 140px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+.captured {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.captured .piece {
+  width: 28px;
+  height: 28px;
+}
+.clock {
+  font-size: 1.4rem;
+  font-weight: bold;
+  text-align: center;
+  padding: 6px;
+  border-radius: 8px;
+  background: #2a3a2a;
+  margin: 6px 0;
+}
+.clock.active { background: var(--accent); color: #1a2e1a; }
+.clock.low { background: #c0392b; color: white; }
+#move-list {
+  font-family: monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 #status { text-align: center; margin: 8px 0; }
 #turn-banner {
@@ -139,16 +185,34 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 }
 #promo-modal.show { display: flex; }
 #promo-box { background: var(--panel); padding: 20px; border-radius: 12px; text-align: center; }
-#promo-box button { margin: 6px; padding: 8px 16px; background: #3d5a3d; color: white; border: none; border-radius: 8px; cursor: pointer; }
+.promo-options { display: flex; gap: 12px; justify-content: center; margin-top: 10px; }
+.promo-options .piece {
+  width: 64px;
+  height: 64px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+.promo-options .piece:hover { border-color: var(--accent); }
 .coords { position: absolute; font-size: 10px; color: rgba(0,0,0,0.45); pointer-events: none; }
 .file { bottom: 2px; right: 3px; }
 .rank { top: 2px; left: 3px; }
+#conn-status { font-size: 0.85rem; opacity: 0.8; margin-top: 6px; }
 </style>
 </head>
 <body>
 <div id="start-screen">
   <h1>🦆 Duck Chess</h1>
   <p class="sub">Wooden board on the lawn</p>
+  <div class="time-select">
+    <label>Time control: </label>
+    <select id="timeControl">
+      <option value="0">None</option>
+      <option value="300">5 minutes</option>
+      <option value="600" selected>10 minutes</option>
+      <option value="900">15 minutes</option>
+    </select>
+  </div>
   <button class="menu-btn primary" onclick="showLocal()">Play Local / Hotseat</button>
   <button class="menu-btn" onclick="showAI()">Play vs AI</button>
   <button class="menu-btn" onclick="showOnline()">Play Online vs Friend</button>
@@ -166,22 +230,35 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 
 <div id="game-screen">
   <div id="status"><span id="turn-banner">White to move</span></div>
-  <div id="board-wrap"><div id="board"></div></div>
+  <div class="game-layout">
+    <div class="side-panel" id="black-panel">
+      <div class="clock" id="clock-b">10:00</div>
+      <div style="font-size:0.8rem; opacity:0.7; margin-bottom:4px;">Captured by White</div>
+      <div class="captured" id="captured-b"></div>
+    </div>
+    <div id="board-wrap"><div id="board"></div></div>
+    <div class="side-panel" id="white-panel">
+      <div class="clock" id="clock-w">10:00</div>
+      <div style="font-size:0.8rem; opacity:0.7; margin-bottom:4px;">Captured by Black</div>
+      <div class="captured" id="captured-w"></div>
+      <div id="move-list"></div>
+    </div>
+  </div>
+  <div id="conn-status"></div>
   <div class="game-controls">
     <button onclick="goHome()">Menu</button>
     <button onclick="resetGame()">New Game</button>
     <button onclick="flipBoard()">Flip</button>
     <button onclick="undoMove()">Undo</button>
+    <button onclick="copyPGN()">Copy PGN</button>
+    <button id="rematch-btn" onclick="requestRematch()" style="display:none;">Rematch</button>
   </div>
 </div>
 
 <div id="promo-modal">
   <div id="promo-box">
     <p>Promote to:</p>
-    <button onclick="doPromote('q')">Queen</button>
-    <button onclick="doPromote('r')">Rook</button>
-    <button onclick="doPromote('b')">Bishop</button>
-    <button onclick="doPromote('n')">Knight</button>
+    <div class="promo-options" id="promo-options"></div>
   </div>
 </div>
 
@@ -197,6 +274,11 @@ let peer, conn;
 let pendingPromo = null;
 let moveHistory = [];
 let currentCode = null;
+let timeControl = 600;
+let whiteTime = 600, blackTime = 600;
+let clockInterval = null;
+let lastMove = null;
+let captured = { w: [], b: [] };
 
 const sprites = {
   wP: 'https://i.imgur.com/WqEeGcV.png',
@@ -221,13 +303,18 @@ const roomCodeEl = document.getElementById('roomCode');
 const startScreen = document.getElementById('start-screen');
 const gameScreen = document.getElementById('game-screen');
 const onlineBox = document.getElementById('online-box');
+const moveListEl = document.getElementById('move-list');
+const connStatus = document.getElementById('conn-status');
+const rematchBtn = document.getElementById('rematch-btn');
 
 function showGame() {
   startScreen.style.display = 'none';
   gameScreen.style.display = 'block';
+  rematchBtn.style.display = mode === 'online' ? 'inline-block' : 'none';
   render();
 }
 function goHome() {
+  stopClock();
   gameScreen.style.display = 'none';
   startScreen.style.display = 'block';
   onlineBox.style.display = 'none';
@@ -235,6 +322,7 @@ function goHome() {
   if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
   mode = 'local';
   myColor = null;
+  connStatus.textContent = '';
 }
 
 function showLocal() {
@@ -262,9 +350,68 @@ function squareName(r, c) {
   return file + rank;
 }
 
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+function updateClocks() {
+  document.getElementById('clock-w').textContent = formatTime(whiteTime);
+  document.getElementById('clock-b').textContent = formatTime(blackTime);
+  document.getElementById('clock-w').className = 'clock' + (game.turn() === 'w' && !game.game_over() ? ' active' : '') + (whiteTime < 30 ? ' low' : '');
+  document.getElementById('clock-b').className = 'clock' + (game.turn() === 'b' && !game.game_over() ? ' active' : '') + (blackTime < 30 ? ' low' : '');
+}
+function startClock() {
+  if (timeControl <= 0 || clockInterval) return;
+  clockInterval = setInterval(() => {
+    if (game.game_over()) { stopClock(); return; }
+    if (game.turn() === 'w') whiteTime = Math.max(0, whiteTime - 0.1);
+    else blackTime = Math.max(0, blackTime - 0.1);
+    updateClocks();
+    if (whiteTime <= 0 || blackTime <= 0) {
+      stopClock();
+      const loser = whiteTime <= 0 ? 'White' : 'Black';
+      turnBanner.textContent = loser + ' flagged!';
+    }
+  }, 100);
+}
+function stopClock() {
+  if (clockInterval) clearInterval(clockInterval);
+  clockInterval = null;
+}
+
+function renderCaptured() {
+  document.getElementById('captured-w').innerHTML = '';
+  document.getElementById('captured-b').innerHTML = '';
+  captured.w.forEach(type => {
+    const el = document.createElement('div');
+    el.className = 'piece';
+    el.style.backgroundImage = `url('${sprites['w' + type.toUpperCase()]}')`;
+    document.getElementById('captured-b').appendChild(el);
+  });
+  captured.b.forEach(type => {
+    const el = document.createElement('div');
+    el.className = 'piece';
+    el.style.backgroundImage = `url('${sprites['b' + type.toUpperCase()]}')`;
+    document.getElementById('captured-w').appendChild(el);
+  });
+}
+
+function renderMoves() {
+  const hist = game.history();
+  let html = '';
+  for (let i = 0; i < hist.length; i += 2) {
+    const num = Math.floor(i / 2) + 1;
+    html += num + '. ' + hist[i] + (hist[i+1] ? ' ' + hist[i+1] : '') + '<br>';
+  }
+  moveListEl.innerHTML = html || '<span style="opacity:0.5">No moves yet</span>';
+}
+
 function render() {
   boardEl.innerHTML = '';
   const board = game.board();
+  const history = game.history({ verbose: true });
+  lastMove = history.length ? history[history.length - 1] : null;
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
       const sq = document.createElement('div');
@@ -273,6 +420,7 @@ function render() {
       sq.className = 'square ' + ((displayR + displayC) % 2 === 0 ? 'light' : 'dark');
       const square = squareName(r, c);
       sq.dataset.square = square;
+      if (lastMove && (square === lastMove.from || square === lastMove.to)) sq.classList.add('last-move');
       if (c === 0) {
         const rank = document.createElement('span');
         rank.className = 'coords rank';
@@ -292,29 +440,41 @@ function render() {
         const key = piece.color + piece.type.toUpperCase();
         img.style.backgroundImage = `url('${sprites[key] || ''}')`;
         sq.appendChild(img);
+        if (piece.type === 'k' && game.in_check() && piece.color === game.turn()) {
+          sq.classList.add('in-check');
+        }
       }
       sq.onclick = () => onSquareClick(square);
       boardEl.appendChild(sq);
     }
   }
   updateStatus();
+  renderCaptured();
+  renderMoves();
+  updateClocks();
 }
 
 function updateStatus() {
   if (game.game_over()) {
+    stopClock();
     if (game.in_checkmate()) {
       const winner = game.turn() === 'w' ? 'Black' : 'White';
-      turnBanner.textContent = winner + ' wins!';
-    } else {
+      turnBanner.textContent = winner + ' wins by checkmate!';
+    } else if (game.in_draw()) {
       turnBanner.textContent = 'Draw';
+    } else {
+      turnBanner.textContent = 'Game over';
     }
   } else {
     const turn = game.turn() === 'w' ? 'White' : 'Black';
-    turnBanner.textContent = turn + ' to move';
+    let text = turn + ' to move';
+    if (game.in_check()) text += ' (check)';
+    turnBanner.textContent = text;
   }
 }
 
 function onSquareClick(square) {
+  if (game.game_over()) return;
   if (mode === 'ai' && game.turn() !== myColor) return;
   if (mode === 'online' && myColor && game.turn() !== myColor) return;
   if (selected) {
@@ -323,7 +483,7 @@ function onSquareClick(square) {
     if (move) {
       if (move.promotion) {
         pendingPromo = { from: selected, to: square };
-        document.getElementById('promo-modal').classList.add('show');
+        showPromo();
         return;
       }
       makeMove(selected, square);
@@ -352,12 +512,30 @@ function clearHighlights() {
   document.querySelectorAll('.square').forEach(el => el.classList.remove('selected', 'legal'));
 }
 
+function showPromo() {
+  const color = game.turn();
+  const opts = document.getElementById('promo-options');
+  opts.innerHTML = '';
+  ['q','r','b','n'].forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'piece';
+    el.style.backgroundImage = `url('${sprites[color + t.toUpperCase()]}')`;
+    el.onclick = () => doPromote(t);
+    opts.appendChild(el);
+  });
+  document.getElementById('promo-modal').classList.add('show');
+}
+
 function makeMove(from, to, promotion = 'q') {
   const move = game.move({ from, to, promotion });
   if (!move) return;
   selected = null;
   clearHighlights();
   moveHistory.push(move);
+  if (move.captured) {
+    captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
+  }
+  if (timeControl > 0 && !clockInterval) startClock();
   render();
   if (mode === 'online' && conn && conn.open) conn.send({ from, to, promotion });
   if (mode === 'ai' && game.turn() !== myColor && !game.game_over()) setTimeout(aiMove, 300);
@@ -378,6 +556,7 @@ function aiMove() {
   const m = moves[Math.floor(Math.random() * moves.length)];
   game.move(m);
   moveHistory.push(m);
+  if (m.captured) captured[m.color === 'w' ? 'b' : 'w'].push(m.captured);
   render();
 }
 
@@ -397,6 +576,7 @@ function createRoom() {
       myColor = 'w';
       setupConn();
       roomInfo.textContent = 'Connected! You are White.';
+      connStatus.textContent = 'Online — White';
       showGame();
     });
   });
@@ -416,6 +596,7 @@ function joinRoom() {
       myColor = 'b';
       setupConn();
       roomInfo.textContent = 'Connected! You are Black.';
+      connStatus.textContent = 'Online — Black';
       showGame();
     });
     conn.on('error', () => { roomInfo.textContent = 'Could not connect. Check the code.'; });
@@ -425,11 +606,27 @@ function joinRoom() {
 
 function setupConn() {
   conn.on('data', data => {
-    game.move({ from: data.from, to: data.to, promotion: data.promotion || 'q' });
-    moveHistory.push({ from: data.from, to: data.to });
+    if (data.type === 'rematch') {
+      resetGame();
+      return;
+    }
+    const move = game.move({ from: data.from, to: data.to, promotion: data.promotion || 'q' });
+    if (move) {
+      moveHistory.push(move);
+      if (move.captured) captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
+      if (timeControl > 0 && !clockInterval) startClock();
+    }
     render();
   });
-  conn.on('close', () => { roomInfo.textContent = 'Opponent disconnected.'; });
+  conn.on('close', () => {
+    connStatus.textContent = 'Opponent disconnected.';
+    stopClock();
+  });
+}
+
+function requestRematch() {
+  if (conn && conn.open) conn.send({ type: 'rematch' });
+  resetGame();
 }
 
 function copyCode() {
@@ -440,18 +637,44 @@ function copyCode() {
   }
 }
 
+function copyPGN() {
+  const pgn = game.pgn();
+  navigator.clipboard.writeText(pgn).then(() => {
+    turnBanner.textContent = 'PGN copied!';
+    setTimeout(updateStatus, 1500);
+  }).catch(() => alert(pgn));
+}
+
 function resetGame() {
+  stopClock();
+  timeControl = parseInt(document.getElementById('timeControl').value) || 0;
+  whiteTime = blackTime = timeControl || 600;
   game.reset();
   selected = null;
   moveHistory = [];
+  captured = { w: [], b: [] };
+  lastMove = null;
   render();
 }
 function flipBoard() { flipped = !flipped; render(); }
 function undoMove() {
   if (!moveHistory.length) return;
+  const last = moveHistory.pop();
   game.undo();
-  moveHistory.pop();
-  if (mode === 'ai' && moveHistory.length) game.undo();
+  if (last && last.captured) {
+    const arr = captured[last.color === 'w' ? 'b' : 'w'];
+    const idx = arr.lastIndexOf(last.captured);
+    if (idx >= 0) arr.splice(idx, 1);
+  }
+  if (mode === 'ai' && moveHistory.length) {
+    const prev = moveHistory.pop();
+    game.undo();
+    if (prev && prev.captured) {
+      const arr = captured[prev.color === 'w' ? 'b' : 'w'];
+      const idx = arr.lastIndexOf(prev.captured);
+      if (idx >= 0) arr.splice(idx, 1);
+    }
+  }
   render();
 }
 </script>
