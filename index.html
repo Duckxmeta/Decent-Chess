@@ -3,75 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Duck Chess — Park Style</title>
+<title>Duck Chess</title>
 <style>
 :root {
-  --bg: #2a1a4a;
-  --board-light: #d4b5e8;
-  --board-dark: #8a6bb0;
-  --accent: #ff6b9d;
-  --panel: rgba(40, 20, 70, 0.85);
-  --text: #f0e6ff;
+  --wood-light: #e8dcc0;
+  --wood-dark: #8b6914;
+  --lawn: #a8d5a2;
+  --wood-border: #5c4033;
+  --bg: #1a2e1a;
+  --panel: rgba(30, 40, 25, 0.9);
+  --accent: #f4a261;
+  --text: #f5f0e6;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   font-family: 'Segoe UI', system-ui, sans-serif;
-  background: linear-gradient(135deg, #1a0a2e 0%, #3d2060 50%, #1a0a2e 100%);
+  background: linear-gradient(160deg, #1a3a1a 0%, #2d4a2d 40%, #1a2e1a 100%);
   color: var(--text);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 12px;
-  overflow-x: hidden;
 }
-h1 { margin: 8px 0 4px; font-size: 1.4rem; letter-spacing: 1px; }
-.container {
-  display: flex;
-  gap: 16px;
+h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+#start-screen {
+  text-align: center;
+  max-width: 420px;
   width: 100%;
-  max-width: 1100px;
-  justify-content: center;
-  flex-wrap: wrap;
 }
-.side-panel {
-  background: var(--panel);
-  border-radius: 16px;
-  padding: 16px;
-  min-width: 200px;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255,255,255,0.1);
-}
-.side-panel h3 { margin: 0 0 12px; font-size: 1rem; color: var(--accent); }
-button, select, input {
-  background: #5a3a8a;
+#start-screen h1 { font-size: 2.2rem; margin-bottom: 6px; }
+#start-screen p.sub { opacity: 0.75; margin-bottom: 24px; }
+.menu-btn {
+  display: block;
+  width: 100%;
+  padding: 14px 20px;
+  margin: 10px 0;
+  background: #3d5a3d;
   color: white;
   border: none;
-  padding: 8px 14px;
-  border-radius: 8px;
-  margin: 4px 0;
-  cursor: pointer;
-  font-size: 0.95rem;
-  width: 100%;
-}
-button:hover { background: #6a4a9a; }
-button.primary { background: var(--accent); color: #1a0a2e; font-weight: bold; }
-button.primary:hover { background: #ff8ab0; }
-button.copy { background: #4a7a5a; margin-top: 6px; }
-#board-wrap {
-  position: relative;
-  background: #1a0a2e;
-  padding: 12px;
   border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.menu-btn:hover { background: #4a6a4a; }
+.menu-btn.primary { background: var(--accent); color: #1a2e1a; font-weight: bold; }
+.menu-btn.primary:hover { background: #e89b5a; }
+#online-box {
+  margin-top: 20px;
+  padding: 16px;
+  background: var(--panel);
+  border-radius: 12px;
+  display: none;
+}
+#online-box input { width: 100%; margin: 8px 0; padding: 10px; border-radius: 8px; border: none; background: #2a3a2a; color: white; }
+#game-screen { display: none; width: 100%; max-width: 640px; }
+#board-wrap {
+  background: var(--wood-border);
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  margin: 12px auto;
 }
 #board {
-  width: min(80vw, 520px);
-  height: min(80vw, 520px);
+  width: min(90vw, 520px);
+  height: min(90vw, 520px);
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  border: 4px solid #6a4a9a;
   border-radius: 4px;
   overflow: hidden;
 }
@@ -81,13 +81,12 @@ button.copy { background: #4a7a5a; margin-top: 6px; }
   justify-content: center;
   cursor: pointer;
   position: relative;
-  aspect-ratio: 1;
 }
-.light { background: var(--board-light); }
-.dark { background: var(--board-dark); }
+.light { background: var(--lawn); }
+.dark { background: var(--wood-dark); }
 .piece {
-  width: 85%;
-  height: 85%;
+  width: 88%;
+  height: 88%;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -98,34 +97,37 @@ button.copy { background: #4a7a5a; margin-top: 6px; }
 .legal::after {
   content: '';
   position: absolute;
-  width: 28%;
-  height: 28%;
-  background: rgba(0, 200, 80, 0.6);
+  width: 30%;
+  height: 30%;
+  background: rgba(255, 220, 80, 0.7);
   border-radius: 50%;
 }
-#status {
-  text-align: center;
-  margin: 8px 0;
-  font-size: 1.1rem;
-  min-height: 1.4em;
-}
+#status { text-align: center; margin: 8px 0; }
 #turn-banner {
   background: var(--accent);
-  color: #1a0a2e;
+  color: #1a2e1a;
   font-weight: bold;
-  padding: 6px 16px;
+  padding: 6px 18px;
   border-radius: 20px;
   display: inline-block;
-  margin-bottom: 8px;
 }
-.coords {
-  position: absolute;
-  font-size: 10px;
-  color: rgba(0,0,0,0.5);
-  pointer-events: none;
+.game-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
 }
-.file { bottom: 2px; right: 3px; }
-.rank { top: 2px; left: 3px; }
+.game-controls button {
+  background: #3d5a3d;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.game-controls button:hover { background: #4a6a4a; }
+#roomCode { font-size: 1.6rem; font-weight: bold; letter-spacing: 3px; color: #ffd700; margin: 8px 0; }
 #promo-modal {
   display: none;
   position: fixed;
@@ -137,53 +139,45 @@ button.copy { background: #4a7a5a; margin-top: 6px; }
 }
 #promo-modal.show { display: flex; }
 #promo-box { background: var(--panel); padding: 20px; border-radius: 12px; text-align: center; }
-#promo-box button { width: auto; margin: 6px; }
-#roomInfo { font-size: 0.85rem; margin-top: 8px; opacity: 0.9; line-height: 1.4; }
-#roomCode { font-size: 1.4rem; font-weight: bold; letter-spacing: 2px; color: #ffd700; }
-@media (max-width: 700px) {
-  .side-panel { min-width: 140px; font-size: 0.9rem; }
-  #board { width: min(92vw, 480px); height: min(92vw, 480px); }
-}
+#promo-box button { margin: 6px; padding: 8px 16px; background: #3d5a3d; color: white; border: none; border-radius: 8px; cursor: pointer; }
+.coords { position: absolute; font-size: 10px; color: rgba(0,0,0,0.45); pointer-events: none; }
+.file { bottom: 2px; right: 3px; }
+.rank { top: 2px; left: 3px; }
 </style>
 </head>
 <body>
-<h1>🦆 Duck Chess in the Park</h1>
-<div id="status"><span id="turn-banner">White to move</span></div>
-
-<div class="container">
-  <div class="side-panel">
-    <h3>Play</h3>
-    <button class="primary" onclick="startLocal()">Local / Hotseat</button>
-    <button onclick="startAI('w')">vs AI (you White)</button>
-    <button onclick="startAI('b')">vs AI (you Black)</button>
-    <hr style="border-color:#6a4a9a;margin:12px 0">
-    <h3>Online vs Friend</h3>
-    <button onclick="createRoom()">Create Room</button>
-    <div id="roomCodeBox" style="display:none; margin-top:10px; text-align:center;">
+<div id="start-screen">
+  <h1>🦆 Duck Chess</h1>
+  <p class="sub">Wooden board on the lawn</p>
+  <button class="menu-btn primary" onclick="showLocal()">Play Local / Hotseat</button>
+  <button class="menu-btn" onclick="showAI()">Play vs AI</button>
+  <button class="menu-btn" onclick="showOnline()">Play Online vs Friend</button>
+  <div id="online-box">
+    <button class="menu-btn primary" onclick="createRoom()">Create Room</button>
+    <div id="roomCodeBox" style="display:none; text-align:center; margin:10px 0;">
       <div id="roomCode"></div>
-      <button class="copy" onclick="copyCode()">Copy Code</button>
+      <button class="menu-btn" onclick="copyCode()" style="margin-top:6px;">Copy Code</button>
     </div>
-    <input id="joinCode" placeholder="Enter room code" style="margin-top:10px">
-    <button onclick="joinRoom()">Join Room</button>
-    <p id="roomInfo">Create a room and share the code with your friend in Canada, or enter their code to join.</p>
+    <input id="joinCode" placeholder="Or enter room code">
+    <button class="menu-btn" onclick="joinRoom()">Join Room</button>
+    <p id="roomInfo" style="font-size:0.85rem; opacity:0.8; margin-top:8px;">Share the code with your friend, or enter theirs to join.</p>
   </div>
+</div>
 
-  <div id="board-wrap">
-    <div id="board"></div>
-  </div>
-
-  <div class="side-panel">
-    <h3>Game</h3>
+<div id="game-screen">
+  <div id="status"><span id="turn-banner">White to move</span></div>
+  <div id="board-wrap"><div id="board"></div></div>
+  <div class="game-controls">
+    <button onclick="goHome()">Menu</button>
     <button onclick="resetGame()">New Game</button>
-    <button onclick="flipBoard()">Flip Board</button>
+    <button onclick="flipBoard()">Flip</button>
     <button onclick="undoMove()">Undo</button>
-    <div id="moveList" style="margin-top:12px;font-size:0.8rem;max-height:180px;overflow-y:auto;opacity:0.85"></div>
   </div>
 </div>
 
 <div id="promo-modal">
   <div id="promo-box">
-    <p>Promote pawn to:</p>
+    <p>Promote to:</p>
     <button onclick="doPromote('q')">Queen</button>
     <button onclick="doPromote('r')">Rook</button>
     <button onclick="doPromote('b')">Bishop</button>
@@ -221,10 +215,45 @@ const sprites = {
 
 const boardEl = document.getElementById('board');
 const turnBanner = document.getElementById('turn-banner');
-const moveListEl = document.getElementById('moveList');
 const roomInfo = document.getElementById('roomInfo');
 const roomCodeBox = document.getElementById('roomCodeBox');
 const roomCodeEl = document.getElementById('roomCode');
+const startScreen = document.getElementById('start-screen');
+const gameScreen = document.getElementById('game-screen');
+const onlineBox = document.getElementById('online-box');
+
+function showGame() {
+  startScreen.style.display = 'none';
+  gameScreen.style.display = 'block';
+  render();
+}
+function goHome() {
+  gameScreen.style.display = 'none';
+  startScreen.style.display = 'block';
+  onlineBox.style.display = 'none';
+  roomCodeBox.style.display = 'none';
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  mode = 'local';
+  myColor = null;
+}
+
+function showLocal() {
+  mode = 'local';
+  myColor = null;
+  onlineBox.style.display = 'none';
+  resetGame();
+  showGame();
+}
+function showAI() {
+  mode = 'ai';
+  myColor = 'w';
+  onlineBox.style.display = 'none';
+  resetGame();
+  showGame();
+}
+function showOnline() {
+  onlineBox.style.display = 'block';
+}
 
 function squareName(r, c) {
   const files = 'abcdefgh';
@@ -244,7 +273,6 @@ function render() {
       sq.className = 'square ' + ((displayR + displayC) % 2 === 0 ? 'light' : 'dark');
       const square = squareName(r, c);
       sq.dataset.square = square;
-
       if (c === 0) {
         const rank = document.createElement('span');
         rank.className = 'coords rank';
@@ -257,7 +285,6 @@ function render() {
         file.textContent = square[0];
         sq.appendChild(file);
       }
-
       const piece = board[r][c];
       if (piece) {
         const img = document.createElement('div');
@@ -271,18 +298,15 @@ function render() {
     }
   }
   updateStatus();
-  updateMoveList();
 }
 
 function updateStatus() {
   if (game.game_over()) {
     if (game.in_checkmate()) {
       const winner = game.turn() === 'w' ? 'Black' : 'White';
-      turnBanner.textContent = winner + ' wins by checkmate!';
-    } else if (game.in_draw()) {
-      turnBanner.textContent = 'Draw';
+      turnBanner.textContent = winner + ' wins!';
     } else {
-      turnBanner.textContent = 'Game over';
+      turnBanner.textContent = 'Draw';
     }
   } else {
     const turn = game.turn() === 'w' ? 'White' : 'Black';
@@ -290,18 +314,9 @@ function updateStatus() {
   }
 }
 
-function updateMoveList() {
-  const moves = game.history();
-  moveListEl.innerHTML = moves.map((m, i) => {
-    const num = Math.floor(i / 2) + 1;
-    return (i % 2 === 0 ? num + '. ' : '') + m + ' ';
-  }).join('');
-}
-
 function onSquareClick(square) {
   if (mode === 'ai' && game.turn() !== myColor) return;
   if (mode === 'online' && myColor && game.turn() !== myColor) return;
-
   if (selected) {
     const moves = game.moves({ square: selected, verbose: true });
     const move = moves.find(m => m.to === square);
@@ -315,7 +330,6 @@ function onSquareClick(square) {
       return;
     }
   }
-
   const piece = game.get(square);
   if (piece && piece.color === game.turn()) {
     selected = square;
@@ -334,11 +348,8 @@ function highlightLegal(square) {
     if (moves.some(m => m.to === el.dataset.square)) el.classList.add('legal');
   });
 }
-
 function clearHighlights() {
-  document.querySelectorAll('.square').forEach(el => {
-    el.classList.remove('selected', 'legal');
-  });
+  document.querySelectorAll('.square').forEach(el => el.classList.remove('selected', 'legal'));
 }
 
 function makeMove(from, to, promotion = 'q') {
@@ -348,13 +359,8 @@ function makeMove(from, to, promotion = 'q') {
   clearHighlights();
   moveHistory.push(move);
   render();
-
-  if (mode === 'online' && conn && conn.open) {
-    conn.send({ from, to, promotion });
-  }
-  if (mode === 'ai' && game.turn() !== myColor && !game.game_over()) {
-    setTimeout(aiMove, 300);
-  }
+  if (mode === 'online' && conn && conn.open) conn.send({ from, to, promotion });
+  if (mode === 'ai' && game.turn() !== myColor && !game.game_over()) setTimeout(aiMove, 300);
 }
 
 function doPromote(piece) {
@@ -368,30 +374,11 @@ function doPromote(piece) {
 function aiMove() {
   if (game.game_over()) return;
   const moves = game.moves({ verbose: true });
-  if (moves.length === 0) return;
+  if (!moves.length) return;
   const m = moves[Math.floor(Math.random() * moves.length)];
   game.move(m);
   moveHistory.push(m);
   render();
-}
-
-function startLocal() {
-  mode = 'local';
-  myColor = null;
-  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-  roomCodeBox.style.display = 'none';
-  resetGame();
-  roomInfo.textContent = 'Hotseat / local play';
-}
-
-function startAI(color) {
-  mode = 'ai';
-  myColor = color;
-  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-  roomCodeBox.style.display = 'none';
-  resetGame();
-  roomInfo.textContent = 'Playing vs AI — you are ' + (color === 'w' ? 'White' : 'Black');
-  if (color === 'b') setTimeout(aiMove, 400);
 }
 
 function createRoom() {
@@ -404,42 +391,36 @@ function createRoom() {
   peer.on('open', id => {
     roomCodeEl.textContent = id;
     roomCodeBox.style.display = 'block';
-    roomInfo.innerHTML = 'Share this code with your friend.<br>Waiting for them to join...';
+    roomInfo.innerHTML = 'Share this code with your friend.<br>Waiting...';
     peer.on('connection', c => {
       conn = c;
       myColor = 'w';
       setupConn();
-      roomInfo.textContent = 'Connected! You are White. Your turn.';
-      render();
+      roomInfo.textContent = 'Connected! You are White.';
+      showGame();
     });
   });
-  peer.on('error', err => {
-    roomInfo.textContent = 'Connection error: ' + err.type + '. Try creating a new room.';
-  });
+  peer.on('error', err => { roomInfo.textContent = 'Error: ' + err.type; });
 }
 
 function joinRoom() {
   const code = document.getElementById('joinCode').value.trim().toUpperCase();
-  if (!code) { roomInfo.textContent = 'Enter a room code first.'; return; }
+  if (!code) { roomInfo.textContent = 'Enter a room code.'; return; }
   mode = 'online';
   if (peer) { try { peer.destroy(); } catch(e){} }
-  roomInfo.textContent = 'Joining room ' + code + '...';
+  roomInfo.textContent = 'Joining ' + code + '...';
   peer = new Peer();
   peer.on('open', () => {
     conn = peer.connect(code);
     conn.on('open', () => {
       myColor = 'b';
       setupConn();
-      roomInfo.textContent = 'Connected! You are Black. Waiting for White.';
-      render();
+      roomInfo.textContent = 'Connected! You are Black.';
+      showGame();
     });
-    conn.on('error', err => {
-      roomInfo.textContent = 'Could not connect. Check the code and try again.';
-    });
+    conn.on('error', () => { roomInfo.textContent = 'Could not connect. Check the code.'; });
   });
-  peer.on('error', err => {
-    roomInfo.textContent = 'Error: ' + err.type + '. Make sure the code is correct.';
-  });
+  peer.on('error', err => { roomInfo.textContent = 'Error: ' + err.type; });
 }
 
 function setupConn() {
@@ -448,18 +429,14 @@ function setupConn() {
     moveHistory.push({ from: data.from, to: data.to });
     render();
   });
-  conn.on('close', () => {
-    roomInfo.textContent = 'Opponent disconnected.';
-  });
+  conn.on('close', () => { roomInfo.textContent = 'Opponent disconnected.'; });
 }
 
 function copyCode() {
   if (currentCode) {
     navigator.clipboard.writeText(currentCode).then(() => {
-      roomInfo.textContent = 'Code copied! Send it to your friend.';
-    }).catch(() => {
-      roomInfo.textContent = 'Code: ' + currentCode;
-    });
+      roomInfo.textContent = 'Copied! Send it to your friend.';
+    }).catch(() => { roomInfo.textContent = 'Code: ' + currentCode; });
   }
 }
 
@@ -469,21 +446,14 @@ function resetGame() {
   moveHistory = [];
   render();
 }
-
-function flipBoard() {
-  flipped = !flipped;
-  render();
-}
-
+function flipBoard() { flipped = !flipped; render(); }
 function undoMove() {
-  if (moveHistory.length === 0) return;
+  if (!moveHistory.length) return;
   game.undo();
   moveHistory.pop();
-  if (mode === 'ai' && moveHistory.length > 0) game.undo();
+  if (mode === 'ai' && moveHistory.length) game.undo();
   render();
 }
-
-render();
 </script>
 </body>
 </html>
