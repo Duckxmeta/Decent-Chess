@@ -39,7 +39,7 @@ h1 { margin: 8px 0 4px; font-size: 1.4rem; letter-spacing: 1px; }
   background: var(--panel);
   border-radius: 16px;
   padding: 16px;
-  min-width: 180px;
+  min-width: 200px;
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255,255,255,0.1);
 }
@@ -58,6 +58,7 @@ button, select, input {
 button:hover { background: #6a4a9a; }
 button.primary { background: var(--accent); color: #1a0a2e; font-weight: bold; }
 button.primary:hover { background: #ff8ab0; }
+button.copy { background: #4a7a5a; margin-top: 6px; }
 #board-wrap {
   position: relative;
   background: #1a0a2e;
@@ -137,6 +138,8 @@ button.primary:hover { background: #ff8ab0; }
 #promo-modal.show { display: flex; }
 #promo-box { background: var(--panel); padding: 20px; border-radius: 12px; text-align: center; }
 #promo-box button { width: auto; margin: 6px; }
+#roomInfo { font-size: 0.85rem; margin-top: 8px; opacity: 0.9; line-height: 1.4; }
+#roomCode { font-size: 1.4rem; font-weight: bold; letter-spacing: 2px; color: #ffd700; }
 @media (max-width: 700px) {
   .side-panel { min-width: 140px; font-size: 0.9rem; }
   #board { width: min(92vw, 480px); height: min(92vw, 480px); }
@@ -154,11 +157,15 @@ button.primary:hover { background: #ff8ab0; }
     <button onclick="startAI('w')">vs AI (you White)</button>
     <button onclick="startAI('b')">vs AI (you Black)</button>
     <hr style="border-color:#6a4a9a;margin:12px 0">
-    <h3>Online 2-Player</h3>
+    <h3>Online vs Friend</h3>
     <button onclick="createRoom()">Create Room</button>
-    <input id="joinCode" placeholder="Room code" style="margin-top:8px">
+    <div id="roomCodeBox" style="display:none; margin-top:10px; text-align:center;">
+      <div id="roomCode"></div>
+      <button class="copy" onclick="copyCode()">Copy Code</button>
+    </div>
+    <input id="joinCode" placeholder="Enter room code" style="margin-top:10px">
     <button onclick="joinRoom()">Join Room</button>
-    <p id="roomInfo" style="font-size:0.85rem;margin-top:8px;opacity:0.8"></p>
+    <p id="roomInfo">Create a room and share the code with your friend in Canada, or enter their code to join.</p>
   </div>
 
   <div id="board-wrap">
@@ -190,11 +197,12 @@ button.primary:hover { background: #ff8ab0; }
 const game = new Chess();
 let selected = null;
 let flipped = false;
-let mode = 'local'; // local | ai | online
-let myColor = null; // 'w' or 'b' when restricted
+let mode = 'local';
+let myColor = null;
 let peer, conn;
 let pendingPromo = null;
 let moveHistory = [];
+let currentCode = null;
 
 const sprites = {
   wP: 'https://i.imgur.com/WqEeGcV.png',
@@ -212,10 +220,11 @@ const sprites = {
 };
 
 const boardEl = document.getElementById('board');
-const statusEl = document.getElementById('status');
 const turnBanner = document.getElementById('turn-banner');
 const moveListEl = document.getElementById('moveList');
 const roomInfo = document.getElementById('roomInfo');
+const roomCodeBox = document.getElementById('roomCodeBox');
+const roomCodeEl = document.getElementById('roomCode');
 
 function squareName(r, c) {
   const files = 'abcdefgh';
@@ -236,7 +245,6 @@ function render() {
       const square = squareName(r, c);
       sq.dataset.square = square;
 
-      // coords
       if (c === 0) {
         const rank = document.createElement('span');
         rank.className = 'coords rank';
@@ -361,7 +369,6 @@ function aiMove() {
   if (game.game_over()) return;
   const moves = game.moves({ verbose: true });
   if (moves.length === 0) return;
-  // Simple random for demo; replace with Stockfish for strength
   const m = moves[Math.floor(Math.random() * moves.length)];
   game.move(m);
   moveHistory.push(m);
@@ -371,6 +378,8 @@ function aiMove() {
 function startLocal() {
   mode = 'local';
   myColor = null;
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  roomCodeBox.style.display = 'none';
   resetGame();
   roomInfo.textContent = 'Hotseat / local play';
 }
@@ -378,6 +387,8 @@ function startLocal() {
 function startAI(color) {
   mode = 'ai';
   myColor = color;
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  roomCodeBox.style.display = 'none';
   resetGame();
   roomInfo.textContent = 'Playing vs AI — you are ' + (color === 'w' ? 'White' : 'Black');
   if (color === 'b') setTimeout(aiMove, 400);
@@ -385,33 +396,49 @@ function startAI(color) {
 
 function createRoom() {
   mode = 'online';
+  if (peer) { try { peer.destroy(); } catch(e){} }
   const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+  currentCode = code;
+  roomInfo.textContent = 'Connecting...';
   peer = new Peer(code);
   peer.on('open', id => {
-    roomInfo.innerHTML = 'Room code: <b>' + id + '</b><br>Waiting for opponent...';
+    roomCodeEl.textContent = id;
+    roomCodeBox.style.display = 'block';
+    roomInfo.innerHTML = 'Share this code with your friend.<br>Waiting for them to join...';
     peer.on('connection', c => {
       conn = c;
       myColor = 'w';
       setupConn();
-      roomInfo.textContent = 'Connected — you are White';
+      roomInfo.textContent = 'Connected! You are White. Your turn.';
       render();
     });
+  });
+  peer.on('error', err => {
+    roomInfo.textContent = 'Connection error: ' + err.type + '. Try creating a new room.';
   });
 }
 
 function joinRoom() {
   const code = document.getElementById('joinCode').value.trim().toUpperCase();
-  if (!code) return;
+  if (!code) { roomInfo.textContent = 'Enter a room code first.'; return; }
   mode = 'online';
+  if (peer) { try { peer.destroy(); } catch(e){} }
+  roomInfo.textContent = 'Joining room ' + code + '...';
   peer = new Peer();
   peer.on('open', () => {
     conn = peer.connect(code);
     conn.on('open', () => {
       myColor = 'b';
       setupConn();
-      roomInfo.textContent = 'Connected — you are Black';
+      roomInfo.textContent = 'Connected! You are Black. Waiting for White.';
       render();
     });
+    conn.on('error', err => {
+      roomInfo.textContent = 'Could not connect. Check the code and try again.';
+    });
+  });
+  peer.on('error', err => {
+    roomInfo.textContent = 'Error: ' + err.type + '. Make sure the code is correct.';
   });
 }
 
@@ -421,6 +448,19 @@ function setupConn() {
     moveHistory.push({ from: data.from, to: data.to });
     render();
   });
+  conn.on('close', () => {
+    roomInfo.textContent = 'Opponent disconnected.';
+  });
+}
+
+function copyCode() {
+  if (currentCode) {
+    navigator.clipboard.writeText(currentCode).then(() => {
+      roomInfo.textContent = 'Code copied! Send it to your friend.';
+    }).catch(() => {
+      roomInfo.textContent = 'Code: ' + currentCode;
+    });
+  }
 }
 
 function resetGame() {
