@@ -801,8 +801,8 @@ function createRoom() {
       conn = c;
       myColor = 'w';
       setupConn();
-      roomInfo.textContent = 'Connected! You are Pekin.';
-      connStatus.textContent = 'Online — Pekin';
+      roomInfo.textContent = 'Connected! You are Pekin Ducks.';
+      connStatus.textContent = 'Online — Pekin Ducks';
       showGame();
     });
   });
@@ -821,8 +821,8 @@ function joinRoom() {
     conn.on('open', () => {
       myColor = 'b';
       setupConn();
-      roomInfo.textContent = 'Connected! You are Runner.';
-      connStatus.textContent = 'Online — Runner';
+      roomInfo.textContent = 'Connected! You are Runner Ducks.';
+      connStatus.textContent = 'Online — Runner Ducks';
       showGame();
     });
     conn.on('error', () => { roomInfo.textContent = 'Could not connect. Check the code.'; });
