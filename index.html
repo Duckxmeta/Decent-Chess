@@ -156,7 +156,11 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   cursor: pointer;
   position: relative;
 }
-.light { background: var(--sq-light); }
+.light { 
+  background: var(--sq-light); 
+  background-image: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.15) 0%, transparent 40%),
+                    radial-gradient(circle at 70% 80%, rgba(100,140,80,0.12) 0%, transparent 50%);
+}
 .dark { background: var(--sq-dark); }
 .piece {
   width: 88%;
@@ -167,10 +171,30 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   pointer-events: none;
   image-rendering: pixelated;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25));
+  transition: transform 0.15s ease-out;
+}
+.piece.settle {
+  animation: settle 0.25s ease-out;
+}
+@keyframes settle {
+  0% { transform: scale(1.08) translateY(-4px); }
+  60% { transform: scale(0.96) translateY(2px); }
+  100% { transform: scale(1) translateY(0); }
 }
 .selected { box-shadow: inset 0 0 0 4px #ffd24a; }
-.light.last-move { background: #eedc8a !important; }
-.dark.last-move { background: #b7ad5a !important; }
+.light.last-move { 
+  background: #eedc8a !important; 
+  animation: lastGlow 0.8s ease-out;
+}
+.dark.last-move { 
+  background: #b7ad5a !important; 
+  animation: lastGlow 0.8s ease-out;
+}
+@keyframes lastGlow {
+  0% { box-shadow: inset 0 0 0 0 rgba(255, 220, 100, 0.6); }
+  40% { box-shadow: inset 0 0 0 6px rgba(255, 220, 100, 0.4); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
 .in-check { box-shadow: inset 0 0 0 4px #e74c3c; background-image: radial-gradient(circle, rgba(231,76,60,0.55) 0%, rgba(231,76,60,0) 70%); }
 .legal::after {
   content: '';
@@ -185,6 +209,20 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   height: 86%;
   background: transparent;
   border: 5px solid rgba(30, 50, 30, 0.38);
+}
+.capture-particle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #f4a261;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: particle 0.4s ease-out forwards;
+  z-index: 5;
+}
+@keyframes particle {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.5) translateY(-20px); opacity: 0; }
 }
 .side-panel {
   background: var(--panel);
@@ -355,7 +393,7 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 </div>
 
 <div id="game-screen">
-  <div id="status"><span id="turn-banner">White to move</span></div>
+  <div id="status"><span id="turn-banner">White to waddle</span></div>
   <div class="game-layout">
     <div id="board-wrap"><div id="board"></div></div>
     <aside class="side-panel" id="side-panel">
@@ -505,7 +543,6 @@ function renderMoves() {
   moveListEl.scrollTop = moveListEl.scrollHeight;
 }
 
-// Presentation only: player cards, avatars and turn marker state
 function updatePlayers() {
   const turn = game.turn();
   const over = game.game_over();
@@ -518,7 +555,6 @@ function updatePlayers() {
     document.getElementById('pfp-' + c).style.backgroundImage = `url('${sprites[c + 'K']}')`;
     document.getElementById(c === 'w' ? 'white-panel' : 'black-panel').classList.toggle('active', !over && turn === c);
   });
-  // Opponent on top, you (or White, from the board's point of view) on the bottom
   document.getElementById('side-panel').classList.toggle('flipped', flipped);
   turnBanner.dataset.turn = over ? 'over' : turn;
 }
@@ -574,16 +610,16 @@ function updateStatus() {
   if (game.game_over()) {
     if (game.in_checkmate()) {
       const winner = game.turn() === 'w' ? 'Black' : 'White';
-      turnBanner.textContent = winner + ' wins by checkmate!';
+      turnBanner.textContent = winner + ' claims the nest!';
     } else if (game.in_draw()) {
-      turnBanner.textContent = 'Draw';
+      turnBanner.textContent = 'The pond is settled';
     } else {
       turnBanner.textContent = 'Game over';
     }
   } else {
     const turn = game.turn() === 'w' ? 'White' : 'Black';
-    let text = turn + ' to move';
-    if (game.in_check()) text += ' (check)';
+    let text = turn + ' to waddle';
+    if (game.in_check()) text += ' — check!';
     turnBanner.textContent = text;
   }
 }
@@ -649,10 +685,36 @@ function makeMove(from, to, promotion = 'q') {
   moveHistory.push(move);
   if (move.captured) {
     captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
+    spawnCaptureParticles(to);
   }
   render();
+  settlePiece(to);
   if (mode === 'online' && conn && conn.open) conn.send({ from, to, promotion });
   if (mode === 'ai' && game.turn() !== myColor && !game.game_over()) setTimeout(aiMove, 300);
+}
+
+function settlePiece(square) {
+  setTimeout(() => {
+    const el = document.querySelector(`.square[data-square="${square}"] .piece`);
+    if (el) {
+      el.classList.add('settle');
+      setTimeout(() => el.classList.remove('settle'), 260);
+    }
+  }, 30);
+}
+
+function spawnCaptureParticles(square) {
+  const sqEl = document.querySelector(`.square[data-square="${square}"]`);
+  if (!sqEl) return;
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElement('div');
+    p.className = 'capture-particle';
+    p.style.left = (40 + Math.random() * 20) + '%';
+    p.style.top = (40 + Math.random() * 20) + '%';
+    p.style.animationDelay = (i * 0.04) + 's';
+    sqEl.appendChild(p);
+    setTimeout(() => p.remove(), 450);
+  }
 }
 
 function doPromote(piece) {
@@ -670,8 +732,12 @@ function aiMove() {
   const m = moves[Math.floor(Math.random() * moves.length)];
   game.move(m);
   moveHistory.push(m);
-  if (m.captured) captured[m.color === 'w' ? 'b' : 'w'].push(m.captured);
+  if (m.captured) {
+    captured[m.color === 'w' ? 'b' : 'w'].push(m.captured);
+    spawnCaptureParticles(m.to);
+  }
   render();
+  settlePiece(m.to);
 }
 
 function createRoom() {
@@ -727,9 +793,15 @@ function setupConn() {
     const move = game.move({ from: data.from, to: data.to, promotion: data.promotion || 'q' });
     if (move) {
       moveHistory.push(move);
-      if (move.captured) captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
+      if (move.captured) {
+        captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
+        spawnCaptureParticles(move.to);
+      }
+      render();
+      settlePiece(move.to);
+    } else {
+      render();
     }
-    render();
   });
   conn.on('close', () => {
     connStatus.textContent = 'Opponent disconnected.';
