@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Duck Chess</title>
+<title>Quack Chess</title>
 <link rel="icon" href="assets/Logo192x192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barriecito&display=swap" rel="stylesheet">
 <style>
 :root {
   --sq-light: #d4e8c8;
@@ -24,7 +25,7 @@
 html { background: var(--bg); }
 body {
   margin: 0;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Barriecito', 'Segoe UI', system-ui, -apple-system, sans-serif;
   background: transparent;
   color: var(--text);
   min-height: 100vh;
@@ -64,7 +65,7 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   border-radius: 22px;
   box-shadow: var(--shadow);
 }
-#start-screen h1 { font-size: 2.3rem; margin: 4px 0 6px; }
+#start-screen h1 { font-size: 2.6rem; margin: 4px 0 6px; font-family: 'Barriecito', cursive; letter-spacing: 1px; }
 #start-screen p.sub { color: var(--muted); margin: 0 0 20px; }
 .menu-btn {
   display: block;
@@ -85,8 +86,6 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 .menu-btn:active { transform: translateY(0); }
 .menu-btn.primary { background: var(--accent); color: #1a2e1a; font-weight: 700; }
 .menu-btn.primary:hover { background: #f7b47b; }
-.time-select { margin: 8px 0 14px; color: var(--muted); }
-.time-select select { padding: 8px 12px; border-radius: 10px; background: rgba(20,32,20,0.85); color: white; border: 1px solid var(--panel-border); }
 #online-box {
   margin-top: 16px;
   padding: 16px;
@@ -205,7 +204,7 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 .side-panel.flipped #black-panel { order: 3; }
 .player-card {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: 52px 1fr;
   grid-template-rows: auto auto;
   column-gap: 10px;
   row-gap: 4px;
@@ -245,19 +244,6 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   height: 22px;
   filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
 }
-.clock {
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: rgba(10, 18, 10, 0.55);
-  min-width: 78px;
-  transition: background 0.2s, color 0.2s;
-}
-.clock.active { background: var(--accent); color: #1a2e1a; box-shadow: 0 3px 10px rgba(244,162,97,0.35); }
-.clock.low { background: #c0392b; color: white; }
 .history {
   flex: 1 1 auto;
   min-height: 140px;
@@ -350,17 +336,8 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 <body>
 <div id="start-screen">
 <div class="start-card">
-  <h1>🦆 Duck Chess</h1>
-  <p class="sub">A game of chess at the duck sanctuary</p>
-  <div class="time-select">
-    <label>Time control: </label>
-    <select id="timeControl">
-      <option value="0">None</option>
-      <option value="300">5 minutes</option>
-      <option value="600" selected>10 minutes</option>
-      <option value="900">15 minutes</option>
-    </select>
-  </div>
+  <h1>Quack Chess</h1>
+  <p class="sub">a timeless game</p>
   <button class="menu-btn primary" onclick="showLocal()">Play Local / Hotseat</button>
   <button class="menu-btn" onclick="showAI()">Play vs AI</button>
   <button class="menu-btn" onclick="showOnline()">Play Online vs Friend</button>
@@ -385,7 +362,6 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
       <div class="player-card" id="black-panel">
         <div class="pfp" id="pfp-b"></div>
         <div class="pname" id="name-b">Black</div>
-        <div class="clock" id="clock-b">10:00</div>
         <div class="captured" id="captured-b" title="Pieces captured by Black"></div>
       </div>
       <div class="history">
@@ -395,7 +371,6 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
       <div class="player-card" id="white-panel">
         <div class="pfp" id="pfp-w"></div>
         <div class="pname" id="name-w">White</div>
-        <div class="clock" id="clock-w">10:00</div>
         <div class="captured" id="captured-w" title="Pieces captured by White"></div>
       </div>
     </aside>
@@ -406,7 +381,6 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
     <button onclick="resetGame()">New Game</button>
     <button onclick="flipBoard()">Flip</button>
     <button onclick="undoMove()">Undo</button>
-    <button onclick="copyPGN()">Copy PGN</button>
     <button id="rematch-btn" onclick="requestRematch()" style="display:none;">Rematch</button>
   </div>
 </div>
@@ -430,9 +404,6 @@ let peer, conn;
 let pendingPromo = null;
 let moveHistory = [];
 let currentCode = null;
-let timeControl = 600;
-let whiteTime = 600, blackTime = 600;
-let clockInterval = null;
 let lastMove = null;
 let captured = { w: [], b: [] };
 
@@ -470,7 +441,6 @@ function showGame() {
   render();
 }
 function goHome() {
-  stopClock();
   gameScreen.style.display = 'none';
   startScreen.style.display = 'block';
   onlineBox.style.display = 'none';
@@ -504,36 +474,6 @@ function squareName(r, c) {
   const rank = flipped ? r + 1 : 8 - r;
   const file = flipped ? files[7 - c] : files[c];
   return file + rank;
-}
-
-function formatTime(sec) {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return m + ':' + (s < 10 ? '0' : '') + s;
-}
-function updateClocks() {
-  document.getElementById('clock-w').textContent = formatTime(whiteTime);
-  document.getElementById('clock-b').textContent = formatTime(blackTime);
-  document.getElementById('clock-w').className = 'clock' + (game.turn() === 'w' && !game.game_over() ? ' active' : '') + (whiteTime < 30 ? ' low' : '');
-  document.getElementById('clock-b').className = 'clock' + (game.turn() === 'b' && !game.game_over() ? ' active' : '') + (blackTime < 30 ? ' low' : '');
-}
-function startClock() {
-  if (timeControl <= 0 || clockInterval) return;
-  clockInterval = setInterval(() => {
-    if (game.game_over()) { stopClock(); return; }
-    if (game.turn() === 'w') whiteTime = Math.max(0, whiteTime - 0.1);
-    else blackTime = Math.max(0, blackTime - 0.1);
-    updateClocks();
-    if (whiteTime <= 0 || blackTime <= 0) {
-      stopClock();
-      const loser = whiteTime <= 0 ? 'White' : 'Black';
-      turnBanner.textContent = loser + ' flagged!';
-    }
-  }, 100);
-}
-function stopClock() {
-  if (clockInterval) clearInterval(clockInterval);
-  clockInterval = null;
 }
 
 function renderCaptured() {
@@ -627,13 +567,11 @@ function render() {
   updateStatus();
   renderCaptured();
   renderMoves();
-  updateClocks();
   updatePlayers();
 }
 
 function updateStatus() {
   if (game.game_over()) {
-    stopClock();
     if (game.in_checkmate()) {
       const winner = game.turn() === 'w' ? 'Black' : 'White';
       turnBanner.textContent = winner + ' wins by checkmate!';
@@ -712,7 +650,6 @@ function makeMove(from, to, promotion = 'q') {
   if (move.captured) {
     captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
   }
-  if (timeControl > 0 && !clockInterval) startClock();
   render();
   if (mode === 'online' && conn && conn.open) conn.send({ from, to, promotion });
   if (mode === 'ai' && game.turn() !== myColor && !game.game_over()) setTimeout(aiMove, 300);
@@ -791,13 +728,11 @@ function setupConn() {
     if (move) {
       moveHistory.push(move);
       if (move.captured) captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
-      if (timeControl > 0 && !clockInterval) startClock();
     }
     render();
   });
   conn.on('close', () => {
     connStatus.textContent = 'Opponent disconnected.';
-    stopClock();
   });
 }
 
@@ -814,18 +749,7 @@ function copyCode() {
   }
 }
 
-function copyPGN() {
-  const pgn = game.pgn();
-  navigator.clipboard.writeText(pgn).then(() => {
-    turnBanner.textContent = 'PGN copied!';
-    setTimeout(updateStatus, 1500);
-  }).catch(() => alert(pgn));
-}
-
 function resetGame() {
-  stopClock();
-  timeControl = parseInt(document.getElementById('timeControl').value) || 0;
-  whiteTime = blackTime = timeControl || 600;
   game.reset();
   selected = null;
   moveHistory = [];
