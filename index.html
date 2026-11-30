@@ -91,6 +91,32 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 }
 #start-screen h1 { font-size: 2.6rem; margin: 4px 0 6px; font-family: 'Barriecito', cursive; letter-spacing: 1px; }
 #start-screen p.sub { color: var(--muted); margin: 0 0 20px; font-size: 0.95rem; letter-spacing: 0.5px; }
+.choice-row {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  justify-content: center;
+}
+.choice-btn {
+  flex: 1;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: rgba(255,255,255,0.08);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.choice-btn:hover { background: rgba(255,255,255,0.14); }
+.choice-btn.active {
+  border-color: var(--accent);
+  background: rgba(244, 162, 97, 0.18);
+  color: #fff;
+}
+.theme-row { margin: 8px 0 16px; }
+.theme-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
 .menu-btn {
   display: block;
   width: 100%;
@@ -422,6 +448,21 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 <div class="start-card">
   <h1>Quack Chess</h1>
   <p class="sub">a timeless game</p>
+  <div class="theme-row">
+    <div class="theme-label">Play as</div>
+    <div class="choice-row" id="side-choice">
+      <button class="choice-btn active" data-side="w">Pekin Ducks</button>
+      <button class="choice-btn" data-side="b">Runner Ducks</button>
+    </div>
+  </div>
+  <div class="theme-row">
+    <div class="theme-label">Board Theme</div>
+    <div class="choice-row" id="theme-choice">
+      <button class="choice-btn active" data-theme="sanctuary">Sanctuary</button>
+      <button class="choice-btn" data-theme="pond">Pond</button>
+      <button class="choice-btn" data-theme="nest">Nest</button>
+    </div>
+  </div>
   <button class="menu-btn primary" onclick="showLocal()">Play Local / Hotseat</button>
   <button class="menu-btn" onclick="showAI()">Play vs AI</button>
   <button class="menu-btn" onclick="showOnline()">Play Online vs Friend</button>
@@ -483,6 +524,8 @@ const game = new Chess();
 let selected = null;
 let flipped = false;
 let mode = 'local';
+let preferredSide = 'w';
+let currentTheme = 'sanctuary';
 let myColor = null;
 let peer, conn;
 let pendingPromo = null;
@@ -490,6 +533,57 @@ let moveHistory = [];
 let currentCode = null;
 let lastMove = null;
 let captured = { w: [], b: [] };
+
+const themes = {
+  sanctuary: {
+    light: '#d4e8c8',
+    dark: '#6b8f6b',
+    accent: '#f4a261',
+    panel: 'rgba(22, 36, 24, 0.62)'
+  },
+  pond: {
+    light: '#e8f4f8',
+    dark: '#4a7c8c',
+    accent: '#5dade2',
+    panel: 'rgba(20, 40, 50, 0.62)'
+  },
+  nest: {
+    light: '#f5e6d3',
+    dark: '#8b6914',
+    accent: '#d4a574',
+    panel: 'rgba(40, 28, 18, 0.62)'
+  }
+};
+
+function applyTheme(name) {
+  currentTheme = name;
+  const t = themes[name];
+  document.documentElement.style.setProperty('--sq-light', t.light);
+  document.documentElement.style.setProperty('--sq-dark', t.dark);
+  document.documentElement.style.setProperty('--accent', t.accent);
+  document.documentElement.style.setProperty('--panel', t.panel);
+}
+
+function setSide(side) {
+  preferredSide = side;
+  document.querySelectorAll('#side-choice .choice-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.side === side);
+  });
+}
+
+function setTheme(theme) {
+  applyTheme(theme);
+  document.querySelectorAll('#theme-choice .choice-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === theme);
+  });
+}
+
+document.querySelectorAll('#side-choice .choice-btn').forEach(btn => {
+  btn.onclick = () => setSide(btn.dataset.side);
+});
+document.querySelectorAll('#theme-choice .choice-btn').forEach(btn => {
+  btn.onclick = () => setTheme(btn.dataset.theme);
+});
 
 const sprites = {
   wP: 'https://i.imgur.com/WqEeGcV.png',
@@ -537,14 +631,14 @@ function goHome() {
 
 function showLocal() {
   mode = 'local';
-  myColor = null;
+  myColor = preferredSide;
   onlineBox.style.display = 'none';
   resetGame();
   showGame();
 }
 function showAI() {
   mode = 'ai';
-  myColor = 'w';
+  myColor = preferredSide;
   onlineBox.style.display = 'none';
   resetGame();
   showGame();
