@@ -439,14 +439,14 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 </div>
 
 <div id="game-screen">
-  <div id="status"><span id="turn-banner">White to waddle</span></div>
+  <div id="status"><span id="turn-banner">Pekin to waddle</span></div>
   <div class="game-layout">
     <div id="board-wrap"><div id="board"></div></div>
     <aside class="side-panel" id="side-panel">
       <div class="player-card" id="black-panel">
         <div class="pfp" id="pfp-b"></div>
-        <div class="pname" id="name-b">Black</div>
-        <div class="captured" id="captured-b" title="Pieces captured by Black"></div>
+        <div class="pname" id="name-b">Runner</div>
+        <div class="captured" id="captured-b" title="Pieces captured by Runner"></div>
       </div>
       <div class="history">
         <div class="history-title">Moves</div>
@@ -454,8 +454,8 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
       </div>
       <div class="player-card" id="white-panel">
         <div class="pfp" id="pfp-w"></div>
-        <div class="pname" id="name-w">White</div>
-        <div class="captured" id="captured-w" title="Pieces captured by White"></div>
+        <div class="pname" id="name-w">Pekin</div>
+        <div class="captured" id="captured-w" title="Pieces captured by Pekin"></div>
       </div>
     </aside>
   </div>
@@ -592,7 +592,7 @@ function renderMoves() {
 function updatePlayers() {
   const turn = game.turn();
   const over = game.game_over();
-  const labels = { w: 'White', b: 'Black' };
+  const labels = { w: 'Pekin', b: 'Runner' };
   const sub = { w: '', b: '' };
   if (mode === 'ai') { sub.w = 'You'; sub.b = 'Duck AI'; }
   else if (mode === 'online' && myColor) { sub[myColor] = 'You'; sub[myColor === 'w' ? 'b' : 'w'] = 'Opponent'; }
@@ -655,7 +655,7 @@ function render() {
 function updateStatus() {
   if (game.game_over()) {
     if (game.in_checkmate()) {
-      const winner = game.turn() === 'w' ? 'Black' : 'White';
+      const winner = game.turn() === 'w' ? 'Runner' : 'Pekin';
       turnBanner.textContent = winner + ' claims the nest!';
     } else if (game.in_draw()) {
       turnBanner.textContent = 'The pond is settled';
@@ -663,7 +663,7 @@ function updateStatus() {
       turnBanner.textContent = 'Game over';
     }
   } else {
-    const turn = game.turn() === 'w' ? 'White' : 'Black';
+    const turn = game.turn() === 'w' ? 'Pekin' : 'Runner';
     let text = turn + ' to waddle';
     if (game.in_check()) text += ' — check!';
     turnBanner.textContent = text;
@@ -801,8 +801,8 @@ function createRoom() {
       conn = c;
       myColor = 'w';
       setupConn();
-      roomInfo.textContent = 'Connected! You are White.';
-      connStatus.textContent = 'Online — White';
+      roomInfo.textContent = 'Connected! You are Pekin.';
+      connStatus.textContent = 'Online — Pekin';
       showGame();
     });
   });
@@ -821,8 +821,8 @@ function joinRoom() {
     conn.on('open', () => {
       myColor = 'b';
       setupConn();
-      roomInfo.textContent = 'Connected! You are Black.';
-      connStatus.textContent = 'Online — Black';
+      roomInfo.textContent = 'Connected! You are Runner.';
+      connStatus.textContent = 'Online — Runner';
       showGame();
     });
     conn.on('error', () => { roomInfo.textContent = 'Could not connect. Check the code.'; });
