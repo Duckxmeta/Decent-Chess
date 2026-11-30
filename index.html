@@ -449,13 +449,6 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
   <h1>Quack Chess</h1>
   <p class="sub">a timeless game</p>
   <div class="theme-row">
-    <div class="theme-label">Play as</div>
-    <div class="choice-row" id="side-choice">
-      <button class="choice-btn active" data-side="w">Pekin Ducks</button>
-      <button class="choice-btn" data-side="b">Runner Ducks</button>
-    </div>
-  </div>
-  <div class="theme-row">
     <div class="theme-label">Board Theme</div>
     <div class="choice-row" id="theme-choice">
       <button class="choice-btn active" data-theme="sanctuary">Sanctuary</button>
@@ -524,7 +517,6 @@ const game = new Chess();
 let selected = null;
 let flipped = false;
 let mode = 'local';
-let preferredSide = 'w';
 let currentTheme = 'sanctuary';
 let myColor = null;
 let peer, conn;
@@ -564,13 +556,6 @@ function applyTheme(name) {
   document.documentElement.style.setProperty('--panel', t.panel);
 }
 
-function setSide(side) {
-  preferredSide = side;
-  document.querySelectorAll('#side-choice .choice-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.side === side);
-  });
-}
-
 function setTheme(theme) {
   applyTheme(theme);
   document.querySelectorAll('#theme-choice .choice-btn').forEach(b => {
@@ -578,9 +563,6 @@ function setTheme(theme) {
   });
 }
 
-document.querySelectorAll('#side-choice .choice-btn').forEach(btn => {
-  btn.onclick = () => setSide(btn.dataset.side);
-});
 document.querySelectorAll('#theme-choice .choice-btn').forEach(btn => {
   btn.onclick = () => setTheme(btn.dataset.theme);
 });
@@ -631,14 +613,14 @@ function goHome() {
 
 function showLocal() {
   mode = 'local';
-  myColor = preferredSide;
+  myColor = null;
   onlineBox.style.display = 'none';
   resetGame();
   showGame();
 }
 function showAI() {
   mode = 'ai';
-  myColor = preferredSide;
+  myColor = 'w';
   onlineBox.style.display = 'none';
   resetGame();
   showGame();
