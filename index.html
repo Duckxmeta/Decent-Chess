@@ -230,9 +230,11 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 .piece {
   width: 88%;
   height: 88%;
-  object-fit: contain;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
   pointer-events: none;
-  image-rendering: auto;
+  image-rendering: pixelated;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25));
   transition: transform 0.15s ease-out;
 }
@@ -640,6 +642,7 @@ function showGame() {
   startScreen.style.display = 'none';
   gameScreen.style.display = 'block';
   rematchBtn.style.display = mode === 'online' ? 'inline-block' : 'none';
+  if (mode === 'online' && myColor === 'b') flipped = true;
   render();
 }
 function goHome() {
@@ -757,17 +760,20 @@ function render() {
       }
       const piece = flipped ? board[7 - r][7 - c] : board[r][c];
       if (piece) {
-        const img = document.createElement('img');
-        img.className = 'piece';
+        const el = document.createElement('div');
+        el.className = 'piece';
         const key = piece.color + piece.type.toUpperCase();
-        img.src = sprites[key] || '';
-        img.alt = '';
-        sq.appendChild(img);
+        el.style.backgroundImage = "url('" + (sprites[key] || '') + "')";
+        el.style.backgroundSize = 'contain';
+        el.style.backgroundRepeat = 'no-repeat';
+        el.style.backgroundPosition = 'center';
+        el.style.pointerEvents = 'none';
+        sq.appendChild(el);
         if (piece.type === 'k' && game.in_check() && piece.color === game.turn()) {
           sq.classList.add('in-check');
         }
       }
-      sq.onclick = () => onSquareClick(square);
+      sq.onclick = (e) => { e.stopPropagation(); onSquareClick(square); };
       boardEl.appendChild(sq);
     }
   }
@@ -1068,3 +1074,4 @@ function undoMove() {
 </script>
 </body>
 </html>
+
