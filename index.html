@@ -230,11 +230,9 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
 .piece {
   width: 88%;
   height: 88%;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
+  object-fit: contain;
   pointer-events: none;
-  image-rendering: pixelated;
+  image-rendering: auto;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25));
   transition: transform 0.15s ease-out;
 }
@@ -684,15 +682,17 @@ function renderCaptured() {
   document.getElementById('captured-w').innerHTML = '';
   document.getElementById('captured-b').innerHTML = '';
   captured.w.forEach(type => {
-    const el = document.createElement('div');
+    const el = document.createElement('img');
     el.className = 'piece';
-    el.style.backgroundImage = `url('${sprites['w' + type.toUpperCase()]}')`;
+    el.src = sprites['w' + type.toUpperCase()];
+    el.alt = '';
     document.getElementById('captured-b').appendChild(el);
   });
   captured.b.forEach(type => {
-    const el = document.createElement('div');
+    const el = document.createElement('img');
     el.className = 'piece';
-    el.style.backgroundImage = `url('${sprites['b' + type.toUpperCase()]}')`;
+    el.src = sprites['b' + type.toUpperCase()];
+    el.alt = '';
     document.getElementById('captured-w').appendChild(el);
   });
 }
@@ -718,7 +718,11 @@ function updatePlayers() {
   else if (mode === 'online' && myColor) { sub[myColor] = 'You'; sub[myColor === 'w' ? 'b' : 'w'] = 'Opponent'; }
   ['w', 'b'].forEach(c => {
     document.getElementById('name-' + c).innerHTML = labels[c] + (sub[c] ? '<small>' + sub[c] + '</small>' : '');
-    document.getElementById('pfp-' + c).style.backgroundImage = `url('${sprites[c + 'K']}')`;
+    const pfp = document.getElementById('pfp-' + c);
+    pfp.style.backgroundImage = `url('${sprites[c + 'K']}')`;
+    pfp.style.backgroundSize = '82%';
+    pfp.style.backgroundRepeat = 'no-repeat';
+    pfp.style.backgroundPosition = 'center';
     document.getElementById(c === 'w' ? 'white-panel' : 'black-panel').classList.toggle('active', !over && turn === c);
   });
   document.getElementById('side-panel').classList.toggle('flipped', flipped);
@@ -753,10 +757,11 @@ function render() {
       }
       const piece = flipped ? board[7 - r][7 - c] : board[r][c];
       if (piece) {
-        const img = document.createElement('div');
+        const img = document.createElement('img');
         img.className = 'piece';
         const key = piece.color + piece.type.toUpperCase();
-        img.style.backgroundImage = `url('${sprites[key] || ''}')`;
+        img.src = sprites[key] || '';
+        img.alt = '';
         sq.appendChild(img);
         if (piece.type === 'k' && game.in_check() && piece.color === game.turn()) {
           sq.classList.add('in-check');
@@ -834,9 +839,10 @@ function showPromo() {
   const opts = document.getElementById('promo-options');
   opts.innerHTML = '';
   ['q','r','b','n'].forEach(t => {
-    const el = document.createElement('div');
+    const el = document.createElement('img');
     el.className = 'piece';
-    el.style.backgroundImage = `url('${sprites[color + t.toUpperCase()]}')`;
+    el.src = sprites[color + t.toUpperCase()];
+    el.alt = '';
     el.onclick = () => doPromote(t);
     opts.appendChild(el);
   });
