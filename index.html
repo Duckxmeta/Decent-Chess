@@ -867,7 +867,7 @@ function makeMove(from, to, promotion = 'q') {
   }
   render();
   settlePiece(to);
-  if (mode === 'online' && conn && conn.open) conn.send({ from, to, promotion });
+  if (mode === 'online') sendMove(from, to, promotion);
   if (mode === 'ai' && game.turn() !== myColor && !game.game_over()) setTimeout(aiMove, 300);
 }
 
@@ -919,22 +919,45 @@ function aiMove() {
 }
 
 const peerOptions = {
-  debug: 1,
+  debug: 0,
+  host: '0.peerjs.com',
+  port: 443,
+  secure: true,
   config: {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:stun3.l.google.com:19302' },
-      { urls: 'stun:stun4.l.google.com:19302' },
-      { urls: 'stun:global.stun.twilio.com:3478' },
-      { urls: 'stun:stun.relay.metered.ca:80' }
+      { urls: 'stun:stun.relay.metered.ca:80' },
+      {
+        urls: 'turn:openrelay.metered.ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
     ]
   }
 };
 
 function generateCode() {
-  return Math.random().toString(36).substring(2, 10).toUpperCase();
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+function sendMove(from, to, promotion) {
+  if (!conn || !conn.open) return;
+  try {
+    conn.send({ type: 'move', from, to, promotion: promotion || 'q' });
+  } catch (e) {
+    console.warn('send failed', e);
+  }
 }
 
 function createRoom() {
@@ -942,36 +965,34 @@ function createRoom() {
   if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
   const code = generateCode();
   currentCode = code;
-  roomInfo.textContent = 'Connecting...';
+  roomInfo.textContent = 'Starting room...';
   peer = new Peer(code, peerOptions);
 
   peer.on('open', id => {
     roomCodeEl.textContent = id;
     roomCodeBox.style.display = 'block';
     roomInfo.innerHTML = 'Share this code.<br>Keep this tab open and in the foreground.';
-    peer.on('connection', c => {
-      conn = c;
+  });
+
+  peer.on('connection', c => {
+    conn = c;
+    conn.on('open', () => {
       myColor = 'w';
       setupConn();
       roomInfo.textContent = 'Connected! You are Pekin Ducks.';
       connStatus.textContent = 'Online — Pekin Ducks';
       showGame();
     });
-    // Keep host registered with broker while waiting
-    setInterval(() => {
-      if (peer && !peer.destroyed && peer.disconnected) peer.reconnect();
-    }, 5000);
   });
 
   peer.on('disconnected', () => {
-    if (mode === 'online' && !conn) {
-      roomInfo.textContent = 'Reconnecting host...';
-      setTimeout(() => { if (peer && !peer.destroyed) peer.reconnect(); }, 800);
+    if (mode === 'online' && peer && !peer.destroyed) {
+      setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 1000);
     }
   });
 
   peer.on('error', err => {
-    roomInfo.textContent = 'Host error: ' + err.type + '. Try creating a new room.';
+    roomInfo.textContent = 'Host error: ' + (err.type || err) + '. Try creating a new room.';
   });
 }
 
@@ -980,84 +1001,67 @@ function joinRoom() {
   if (!code) { roomInfo.textContent = 'Enter a room code.'; return; }
   mode = 'online';
   if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-  roomInfo.textContent = 'Connecting to server...';
+  roomInfo.textContent = 'Connecting...';
   peer = new Peer(peerOptions);
-  let retries = 0;
-  const maxRetries = 8;
-  let gaveUp = false;
+  let tries = 0;
+  const maxTries = 6;
 
-  function fail(msg) {
-    if (gaveUp) return;
-    gaveUp = true;
-    roomInfo.textContent = msg;
-    if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-  }
-
-  function attemptConnect() {
-    if (!peer || peer.destroyed || gaveUp) return;
-    roomInfo.textContent = 'Looking for host' + (retries ? ' (' + retries + '/' + maxRetries + ')' : '') + '...';
-    conn = peer.connect(code, { reliable: true });
+  function tryConnect() {
+    if (!peer || peer.destroyed) return;
+    roomInfo.textContent = tries ? ('Looking for host (' + tries + '/' + maxTries + ')...') : 'Looking for host...';
+    const c = peer.connect(code, { reliable: true });
     let opened = false;
-    const t = setTimeout(() => {
-      if (!opened && !gaveUp) {
-        try { conn.close(); } catch(e){}
-        if (retries < maxRetries) {
-          retries++;
-          setTimeout(attemptConnect, 1200);
-        } else {
-          fail('Could not reach host. Ask them to recreate the room and keep that tab open, then try again.');
-        }
+    const timer = setTimeout(() => {
+      if (!opened) {
+        try { c.close(); } catch(e){}
+        if (tries < maxTries) { tries++; setTimeout(tryConnect, 1500); }
+        else roomInfo.textContent = 'Could not find host. Ask them to recreate the room and keep the tab open.';
       }
-    }, 8000);
-    conn.on('open', () => {
+    }, 7000);
+    c.on('open', () => {
       opened = true;
-      clearTimeout(t);
+      clearTimeout(timer);
+      conn = c;
       myColor = 'b';
       setupConn();
       roomInfo.textContent = 'Connected! You are Runner Ducks.';
       connStatus.textContent = 'Online — Runner Ducks';
       showGame();
     });
-    conn.on('error', err => {
-      clearTimeout(t);
-      if (gaveUp) return;
-      if (retries < maxRetries) {
-        retries++;
-        roomInfo.textContent = 'Retrying (' + retries + '/' + maxRetries + ')...';
-        setTimeout(attemptConnect, 1000);
-      } else {
-        fail('Could not connect (' + (err.type || 'error') + '). Ask them to recreate the room.');
-      }
+    c.on('error', () => {
+      clearTimeout(timer);
+      if (!opened && tries < maxTries) { tries++; setTimeout(tryConnect, 1200); }
     });
   }
 
-  peer.on('open', attemptConnect);
+  peer.on('open', tryConnect);
   peer.on('error', err => {
-    fail('Join error: ' + (err.type || 'network') + '. Check your connection and try again.');
+    roomInfo.textContent = 'Join error: ' + (err.type || 'network') + '. Try again.';
   });
 }
 
 function setupConn() {
   conn.on('data', data => {
-    if (data.type === 'rematch') {
-      resetGame();
-      return;
-    }
-    const move = game.move({ from: data.from, to: data.to, promotion: data.promotion || 'q' });
-    if (move) {
-      moveHistory.push(move);
-      if (move.captured) {
-        captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
-        spawnCaptureParticles(move.to);
+    if (!data) return;
+    if (data.type === 'rematch') { resetGame(); return; }
+    if (data.type === 'move' && data.from && data.to) {
+      const move = game.move({ from: data.from, to: data.to, promotion: data.promotion || 'q' });
+      if (move) {
+        moveHistory.push(move);
+        if (move.captured) {
+          captured[move.color === 'w' ? 'b' : 'w'].push(move.captured);
+          spawnCaptureParticles(move.to);
+        }
+        render();
+        settlePiece(move.to);
       }
-      render();
-      settlePiece(move.to);
-    } else {
-      render();
     }
   });
   conn.on('close', () => {
     connStatus.textContent = 'Opponent disconnected.';
+  });
+  conn.on('error', err => {
+    console.warn('conn error', err);
   });
 }
 
