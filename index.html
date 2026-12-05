@@ -500,6 +500,14 @@ h1 { margin: 12px 0; font-size: 1.8rem; letter-spacing: 1px; text-shadow: 0 2px 
       <button class="choice-btn" data-theme="nest">Nest</button>
     </div>
   </div>
+  <div class="theme-row">
+    <div class="theme-label">AI Difficulty</div>
+    <div class="choice-row" id="ai-choice">
+      <button class="choice-btn" data-diff="easy">Easy</button>
+      <button class="choice-btn active" data-diff="medium">Medium</button>
+      <button class="choice-btn" data-diff="hard">Hard</button>
+    </div>
+  </div>
   <button class="menu-btn primary" onclick="showLocal()">Play Local / Hotseat</button>
   <button class="menu-btn" onclick="showAI()">Play vs AI</button>
   <button class="menu-btn" onclick="showOnline()">Play Online vs Friend</button>
@@ -562,6 +570,7 @@ let selected = null;
 let flipped = false;
 let mode = 'local';
 let currentTheme = 'sanctuary';
+let aiDifficulty = 'medium';
 let myColor = null;
 let peer, conn;
 let pendingPromo = null;
@@ -609,6 +618,12 @@ function setTheme(theme) {
 
 document.querySelectorAll('#theme-choice .choice-btn').forEach(btn => {
   btn.onclick = () => setTheme(btn.dataset.theme);
+});
+document.querySelectorAll('#ai-choice .choice-btn').forEach(btn => {
+  btn.onclick = () => {
+    aiDifficulty = btn.dataset.diff;
+    document.querySelectorAll('#ai-choice .choice-btn').forEach(b => b.classList.toggle('active', b === btn));
+  };
 });
 
 const sprites = {
@@ -903,11 +918,87 @@ function doPromote(piece) {
   }
 }
 
+const pieceValue = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+function evaluateBoard(g) {
+  if (g.in_checkmate()) return g.turn() === 'w' ? -99999 : 99999;
+  if (g.in_draw()) return 0;
+  let score = 0;
+  const board = g.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      let v = pieceValue[p.type] || 0;
+      // slight center preference for knights/bishops
+      if (p.type === 'n' || p.type === 'b') {
+        const center = 3.5 - Math.abs(3.5 - r) + 3.5 - Math.abs(3.5 - c);
+        v += center * 4;
+      }
+      score += p.color === 'w' ? v : -v;
+    }
+  }
+  return score;
+}
+
+function minimax(g, depth, alpha, beta, maximizing) {
+  if (depth === 0 || g.game_over()) return evaluateBoard(g);
+  const moves = g.moves({ verbose: true });
+  // captures first for better pruning
+  moves.sort((a, b) => (b.captured ? 1 : 0) - (a.captured ? 1 : 0));
+  if (maximizing) {
+    let best = -Infinity;
+    for (const m of moves) {
+      g.move(m);
+      best = Math.max(best, minimax(g, depth - 1, alpha, beta, false));
+      g.undo();
+      alpha = Math.max(alpha, best);
+      if (beta <= alpha) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const m of moves) {
+      g.move(m);
+      best = Math.min(best, minimax(g, depth - 1, alpha, beta, true));
+      g.undo();
+      beta = Math.min(beta, best);
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+}
+
+function chooseAIMove() {
+  const moves = game.moves({ verbose: true });
+  if (!moves.length) return null;
+  const depth = aiDifficulty === 'easy' ? 1 : aiDifficulty === 'hard' ? 3 : 2;
+  // Easy: mostly greedy, sometimes random
+  if (aiDifficulty === 'easy' && Math.random() < 0.35) {
+    const caps = moves.filter(m => m.captured);
+    const pool = caps.length ? caps : moves;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  const maximizing = game.turn() === 'w';
+  let bestScore = maximizing ? -Infinity : Infinity;
+  let bestMoves = [];
+  for (const m of moves) {
+    game.move(m);
+    const score = minimax(game, depth - 1, -Infinity, Infinity, !maximizing);
+    game.undo();
+    if ((maximizing && score > bestScore) || (!maximizing && score < bestScore)) {
+      bestScore = score;
+      bestMoves = [m];
+    } else if (score === bestScore) {
+      bestMoves.push(m);
+    }
+  }
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+}
+
 function aiMove() {
   if (game.game_over()) return;
-  const moves = game.moves({ verbose: true });
-  if (!moves.length) return;
-  const m = moves[Math.floor(Math.random() * moves.length)];
+  const m = chooseAIMove();
+  if (!m) return;
   game.move(m);
   moveHistory.push(m);
   if (m.captured) {
