@@ -919,13 +919,16 @@ function aiMove() {
 }
 
 const peerOptions = {
-  debug: 2,
+  debug: 1,
   config: {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
       { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:global.stun.twilio.com:3478' }
+      { urls: 'stun:stun3.l.google.com:19302' },
+      { urls: 'stun:stun4.l.google.com:19302' },
+      { urls: 'stun:global.stun.twilio.com:3478' },
+      { urls: 'stun:stun.relay.metered.ca:80' }
     ]
   }
 };
@@ -954,6 +957,10 @@ function createRoom() {
       connStatus.textContent = 'Online — Pekin Ducks';
       showGame();
     });
+    // Keep host registered with broker while waiting
+    setInterval(() => {
+      if (peer && !peer.destroyed && peer.disconnected) peer.reconnect();
+    }, 5000);
   });
 
   peer.on('disconnected', () => {
@@ -973,15 +980,38 @@ function joinRoom() {
   if (!code) { roomInfo.textContent = 'Enter a room code.'; return; }
   mode = 'online';
   if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-  roomInfo.textContent = 'Joining ' + code + '...';
+  roomInfo.textContent = 'Connecting to server...';
   peer = new Peer(peerOptions);
   let retries = 0;
-  const maxRetries = 6;
+  const maxRetries = 8;
+  let gaveUp = false;
+
+  function fail(msg) {
+    if (gaveUp) return;
+    gaveUp = true;
+    roomInfo.textContent = msg;
+    if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  }
 
   function attemptConnect() {
-    if (!peer || peer.destroyed) return;
+    if (!peer || peer.destroyed || gaveUp) return;
+    roomInfo.textContent = 'Looking for host' + (retries ? ' (' + retries + '/' + maxRetries + ')' : '') + '...';
     conn = peer.connect(code, { reliable: true });
+    let opened = false;
+    const t = setTimeout(() => {
+      if (!opened && !gaveUp) {
+        try { conn.close(); } catch(e){}
+        if (retries < maxRetries) {
+          retries++;
+          setTimeout(attemptConnect, 1200);
+        } else {
+          fail('Could not reach host. Ask them to recreate the room and keep that tab open, then try again.');
+        }
+      }
+    }, 8000);
     conn.on('open', () => {
+      opened = true;
+      clearTimeout(t);
       myColor = 'b';
       setupConn();
       roomInfo.textContent = 'Connected! You are Runner Ducks.';
@@ -989,19 +1019,21 @@ function joinRoom() {
       showGame();
     });
     conn.on('error', err => {
-      if ((err.type === 'peer-unavailable' || err.type === 'network' || err.type === 'server-error') && retries < maxRetries) {
+      clearTimeout(t);
+      if (gaveUp) return;
+      if (retries < maxRetries) {
         retries++;
-        roomInfo.textContent = 'Waiting for host (' + retries + '/' + maxRetries + ')...';
-        setTimeout(attemptConnect, 1500 + retries * 300);
+        roomInfo.textContent = 'Retrying (' + retries + '/' + maxRetries + ')...';
+        setTimeout(attemptConnect, 1000);
       } else {
-        roomInfo.textContent = 'Could not find host (' + (err.type || 'error') + '). Ask them to recreate the room and try again.';
+        fail('Could not connect (' + (err.type || 'error') + '). Ask them to recreate the room.');
       }
     });
   }
 
   peer.on('open', attemptConnect);
   peer.on('error', err => {
-    roomInfo.textContent = 'Join error: ' + err.type;
+    fail('Join error: ' + (err.type || 'network') + '. Check your connection and try again.');
   });
 }
 
